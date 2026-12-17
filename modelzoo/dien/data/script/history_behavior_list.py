@@ -1,41 +1,33 @@
-item_to_cate_map = {}
-with open('item2catmap.txt', 'r') as f:
-    for line in f:
-        linelist = line.strip().split('\t')
-        item = linelist[0]
-        cate = linelist[1]
-        item_to_cate_map[item] = cate
+"""Build aligned item and category histories for DIEN negative sampling."""
 
-user_history_behavior = {}
-with open('reviews-info', 'r') as f:
-    for line in f:
-        linelist = line.strip().split('\t')
-        uid = linelist[0]
-        item = linelist[1]
-        if uid not in user_history_behavior:
-            user_history_behavior[uid] = [item]
-        else:
-            if item not in user_history_behavior[uid]:
-                user_history_behavior[uid].append(item)
+from collections import OrderedDict
 
-FirstLine = True
-with open('user_history_behavior.txt', 'w') as f:
-    for uid, items in user_history_behavior.items():
-        itemstr = ''
-        catestr = ''
-        for i in items:
-            if i in item_to_cate_map:
-                c = item_to_cate_map[i]
-            else:
-                c = 'Unknown'
-            if not itemstr:
-                itemstr += i
-                catestr += c
-            else:
-                itemstr += ('' + i)
-                catestr += ('' + c)
-        if FirstLine:
-            f.write(uid + '\t' + itemstr + '\t' + catestr)
-            FirstLine = False
-        else:
-            f.write('\n' + uid + '\t' + itemstr + '\t' + catestr)
+
+def main():
+  """Write each user's distinct items and categories in first-review order."""
+  item_to_cate_map = {}
+  with open('item2catmap.txt', 'r', encoding='utf-8') as mapping:
+    for line in mapping:
+      item, category = line.strip().split('\t')[:2]
+      item_to_cate_map[item] = category
+
+  user_history_behavior = {}
+  with open('reviews-info', 'r', encoding='utf-8') as reviews:
+    for line in reviews:
+      uid, item = line.strip().split('\t')[:2]
+      user_history_behavior.setdefault(uid, []).append(item)
+
+  with open('user_history_behavior.txt', 'w', encoding='utf-8') as output:
+    for index, (uid, items) in enumerate(user_history_behavior.items()):
+      # Build an ordered index for just the user being written.
+      unique_items = OrderedDict.fromkeys(items)
+      itemstr = '\x02'.join(unique_items)
+      catestr = '\x02'.join(item_to_cate_map.get(i, 'Unknown')
+                            for i in unique_items)
+      if index:
+        output.write('\n')
+      output.write('\t'.join((uid, itemstr, catestr)))
+
+
+if __name__ == '__main__':
+  main()
