@@ -60,7 +60,7 @@ def manual_join():
                     continue
                 items[1] = asin_neg
                 print("0" + "\t" + "\t".join(items) + "\t" +
-                      meta_map[asin_neg],
+                      meta_map.get(asin_neg, "default_cat"),
                       file=fo)
                 j += 1
                 if j == 1:  #negative sampling frequency
