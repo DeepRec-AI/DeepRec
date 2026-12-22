@@ -179,42 +179,28 @@ def prelu(_x, scope=''):
         return tf.maximum(_zero, _x) + _alpha * tf.minimum(_zero, _x)
 
 def calc_auc(raw_arr):
-    """Summary
+  """Compute ROC AUC from (score, binary label) pairs."""
+  arr = sorted(raw_arr, key=lambda record: record[0], reverse=True)
+  if not arr:
+    return 0.
 
-    Args:
-        raw_arr (TYPE): Description
+  fp, tp = 0., 0.
+  prev_fp, prev_tp = 0., 0.
+  area = 0.
+  for i, record in enumerate(arr):
+    if record[1] == 1.:
+      tp += 1
+    else:
+      fp += 1
 
-    Returns:
-        TYPE: Description
-    """
+    # Equal scores share one ROC threshold. Keep vertical steps too,
+    # since they set the starting height for the next trapezoid.
+    if i + 1 < len(arr) and arr[i + 1][0] == record[0]:
+      continue
+    area += (fp - prev_fp) * (tp + prev_tp) / 2.
+    prev_fp, prev_tp = fp, tp
 
-    arr = sorted(raw_arr, key=lambda d:d[0], reverse=True)
-    pos, neg = 0., 0.
-    for record in arr:
-        if record[1] == 1.:
-            pos += 1
-        else:
-            neg += 1
-
-    fp, tp = 0., 0.
-    xy_arr = []
-    for record in arr:
-        if record[1] == 1.:
-            tp += 1
-        else:
-            fp += 1
-        xy_arr.append([fp/neg, tp/pos])
-
-    auc = 0.
-    prev_x = 0.
-    prev_y = 0.
-    for x, y in xy_arr:
-        if x != prev_x:
-            auc += ((x - prev_x) * (y + prev_y) / 2.)
-            prev_x = x
-            prev_y = y
-
-    return auc
+  return area / (fp * tp)
 
 def attention(query, facts, attention_size, mask, stag='null', mode='LIST', softmax_stag=1, time_major=False, return_alphas=False):
     if isinstance(facts, tuple):
